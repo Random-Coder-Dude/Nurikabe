@@ -4,6 +4,9 @@ plugins {
     application
 }
 
+group = "com.slate"
+version = "1.0.0"
+
 repositories {
     mavenCentral()
     maven("https://frcmaven.wpi.edu/artifactory/release/")
@@ -20,7 +23,6 @@ val skikoArtifact = if (targetOs == "windows") {
 } else {
     "skiko-awt-runtime-linux-x64"
 }
-
 val wpilibClassifier = if (targetOs == "windows") "windowsx86-64" else "linuxx86-64"
 val nativeExt = if (targetOs == "windows") "dll" else "so"
 
@@ -49,7 +51,6 @@ val extractNatives by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("natives"))
 }
 
-// Include extracted .dll/.so files inside the packaged distribution's bin/ folder
 distributions {
     main {
         contents {

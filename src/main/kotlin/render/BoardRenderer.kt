@@ -3,6 +3,7 @@ package slate.render
 import org.jetbrains.skia.*
 import slate.api.DashboardModule
 import slate.api.SubCanvas
+import slate.api.SlateFonts
 
 data class PlacedModule(
     val id: String,
@@ -32,7 +33,7 @@ class BoardRenderer(
         strokeWidth = 2f
     }
     private val errorTextPaint = Paint().apply { color = 0xFFF38BA8.toInt() }
-    private val errorFont = Font(FontMgr.default.matchFamilyStyle("DejaVu Sans", FontStyle.NORMAL), 16f)
+    private val errorFont = SlateFonts.regular(16f)
 
     fun render(canvas: Canvas, windowWidth: Int, windowHeight: Int) {
         val winW = windowWidth.toFloat()

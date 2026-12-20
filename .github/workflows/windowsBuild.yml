@@ -1,0 +1,49 @@
+name: Build Standalone Windows EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Windows distribution
+        run: gradle installDist -PtargetOs=windows
+
+      - name: Package standalone Slate.exe via jpackage
+        shell: pwsh
+        run: |
+          $mainJar = (Get-ChildItem build/install/Slate/lib/Slate-*.jar | Select-Object -First 1).Name
+          jpackage `
+            --type app-image `
+            --name Slate `
+            --input build/install/Slate/lib `
+            --main-jar $mainJar `
+            --main-class MainKt `
+            --java-options '-Djava.library.path=$APPDIR' `
+            --dest build/dist
+
+      - name: Copy WPILib DLLs into Slate app folder
+        shell: pwsh
+        run: Copy-Item build/natives/*.dll build/dist/Slate/
+
+      - name: Upload Slate-Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Slate-Windows
+          path: build/dist/Slate
