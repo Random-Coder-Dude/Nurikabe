@@ -1,0 +1,22 @@
+# Gradle & build artifacts
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Python virtual environment (mock_robot.py)
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local user boards & test files
+user-board/
+modules/
+*.json
+!sample-board.json
+
+# OS & IDE files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
