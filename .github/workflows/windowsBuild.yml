@@ -35,7 +35,10 @@ jobs:
             --input build/install/Slate/lib `
             --main-jar $mainJar `
             --main-class MainKt `
+            --add-modules java.desktop,java.prefs,java.logging,java.xml,java.naming,java.sql,jdk.compiler,jdk.unsupported `
             --java-options '-Djava.library.path=$APPDIR' `
+            --java-options '-Dskiko.renderApi=OPENGL' `
+            --win-console `
             --dest build/dist
 
       - name: Copy WPILib DLLs into Slate app folder

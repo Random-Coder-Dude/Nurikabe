@@ -54,6 +54,7 @@ object ModuleCompiler {
             freeArgs = ktFiles.map { it.absolutePath }
             destination = outDir.absolutePath
             classpath = System.getProperty("java.class.path")
+            jdkHome = System.getProperty("java.home")
             noStdlib = true
             noReflect = true
             jvmTarget = "21"
