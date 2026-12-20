@@ -40,6 +40,7 @@ dependencies {
     nativeLibs("edu.wpi.first.ntcore:ntcore-cpp:$wpilibVersion:$wpilibClassifier@zip")
     nativeLibs("edu.wpi.first.wpinet:wpinet-cpp:$wpilibVersion:$wpilibClassifier@zip")
     nativeLibs("edu.wpi.first.wpiutil:wpiutil-cpp:$wpilibVersion:$wpilibClassifier@zip")
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.18.2")
 }
 
 val extractNatives by tasks.registering(Sync::class) {

@@ -41,9 +41,11 @@ jobs:
             --win-console `
             --dest build/dist
 
-      - name: Copy WPILib DLLs into Slate app folder
+      - name: Copy WPILib DLLs into Slate root and app folders
         shell: pwsh
-        run: Copy-Item build/natives/*.dll build/dist/Slate/
+        run: |
+          Copy-Item build/natives/*.dll build/dist/Slate/
+          Copy-Item build/natives/*.dll build/dist/Slate/app/
 
       - name: Upload Slate-Windows artifact
         uses: actions/upload-artifact@v4
