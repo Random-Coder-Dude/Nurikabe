@@ -1,5 +1,6 @@
 plugins {
     kotlin("jvm") version "2.1.0"
+    kotlin("plugin.serialization") version "2.1.0"
     application
 }
 
@@ -9,30 +10,54 @@ repositories {
 }
 
 val wpilibVersion = "2026.2.1"
+val targetOs = (findProperty("targetOs") as String?) ?: when {
+    System.getProperty("os.name").lowercase().contains("win") -> "windows"
+    else -> "linux"
+}
+
+val skikoArtifact = if (targetOs == "windows") {
+    "skiko-awt-runtime-windows-x64"
+} else {
+    "skiko-awt-runtime-linux-x64"
+}
+
+val wpilibClassifier = if (targetOs == "windows") "windowsx86-64" else "linuxx86-64"
+val nativeExt = if (targetOs == "windows") "dll" else "so"
+
 val nativeLibs by configurations.creating
 
 dependencies {
-    // Skiko rendering
-    implementation("org.jetbrains.skiko:skiko-awt-runtime-linux-x64:0.156.1")
+    implementation("org.jetbrains.skiko:$skikoArtifact:0.156.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")
+    implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.1.0")
 
-    // WPILib NT4 Java APIs
     implementation("edu.wpi.first.ntcore:ntcore-java:$wpilibVersion")
     implementation("edu.wpi.first.wpinet:wpinet-java:$wpilibVersion")
     implementation("edu.wpi.first.wpiutil:wpiutil-java:$wpilibVersion")
 
-    // WPILib native binaries (published as .zip archives on FRCMaven)
-    nativeLibs("edu.wpi.first.ntcore:ntcore-cpp:$wpilibVersion:linuxx86-64@zip")
-    nativeLibs("edu.wpi.first.wpinet:wpinet-cpp:$wpilibVersion:linuxx86-64@zip")
-    nativeLibs("edu.wpi.first.wpiutil:wpiutil-cpp:$wpilibVersion:linuxx86-64@zip")
+    nativeLibs("edu.wpi.first.ntcore:ntcore-cpp:$wpilibVersion:$wpilibClassifier@zip")
+    nativeLibs("edu.wpi.first.wpinet:wpinet-cpp:$wpilibVersion:$wpilibClassifier@zip")
+    nativeLibs("edu.wpi.first.wpiutil:wpiutil-cpp:$wpilibVersion:$wpilibClassifier@zip")
 }
 
 val extractNatives by tasks.registering(Sync::class) {
     from(nativeLibs.map { zipTree(it) }) {
-        include("**/*.so")
+        include("**/*.$nativeExt")
         eachFile { path = name }
         includeEmptyDirs = false
     }
     into(layout.buildDirectory.dir("natives"))
+}
+
+// Include extracted .dll/.so files inside the packaged distribution's bin/ folder
+distributions {
+    main {
+        contents {
+            from(extractNatives) {
+                into("bin")
+            }
+        }
+    }
 }
 
 tasks.named<JavaExec>("run") {
@@ -43,4 +68,5 @@ tasks.named<JavaExec>("run") {
 
 application {
     mainClass.set("MainKt")
+    applicationDefaultJvmArgs = listOf("-Djava.library.path=.")
 }

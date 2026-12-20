@@ -1,51 +1,133 @@
-import org.jetbrains.skia.*
-import org.jetbrains.skiko.*
+import org.jetbrains.skia.Canvas
+import org.jetbrains.skiko.SkiaLayer
+import org.jetbrains.skiko.SkikoRenderDelegate
+import slate.config.BoardConfig
+import slate.loader.ModuleCompiler
 import slate.nt.NtClient
+import slate.render.BoardRenderer
 import java.awt.Dimension
-import javax.swing.JFrame
-import javax.swing.SwingUtilities
-import javax.swing.Timer
+import java.awt.KeyboardFocusManager
+import java.awt.event.*
+import java.io.File
+import java.util.prefs.Preferences
+import javax.swing.*
+import javax.swing.filechooser.FileNameExtensionFilter
+
+private val prefs: Preferences = Preferences.userRoot().node("slate/dashboard")
+private const val PREF_LAST_JSON = "last_board_json"
+
+private fun promptForBoardJson(currentFile: File?): File? {
+    val chooser = JFileChooser(currentFile?.parentFile ?: File(System.getProperty("user.dir"))).apply {
+        dialogTitle = "Select Slate board.json"
+        fileFilter = FileNameExtensionFilter("Slate Board JSON (*.json)", "json")
+    }
+    return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
+        chooser.selectedFile.also { prefs.put(PREF_LAST_JSON, it.absolutePath) }
+    } else {
+        null
+    }
+}
 
 fun main() = SwingUtilities.invokeLater {
-    val nt = NtClient("Slate").apply {
-        setServer("127.0.0.1") // Or setTeam(yourTeamNumber)
+    val savedPath = prefs.get(PREF_LAST_JSON, null)
+    var activeJsonFile: File? = savedPath?.let(::File)?.takeIf { it.exists() }
+        ?: promptForBoardJson(null)
+
+    if (activeJsonFile == null) {
+        println("No board.json selected. Exiting.")
+        return@invokeLater
     }
 
-    var batteryVoltage by nt.double("/SmartDashboard/BatteryVoltage", 0.0)
-    var testCounter by nt.double("/Slate/Heartbeat", 0.0)
+    val nt = NtClient("Slate")
+    val board = BoardRenderer()
+    var frame: JFrame? = null
 
-    val skiaLayer = SkiaLayer()
-    skiaLayer.renderDelegate = object : SkikoRenderDelegate {
-        private val bgPaint = Paint().apply { color = 0xFF1E1E2E.toInt() }
-        private val connectedPaint = Paint().apply { color = 0xFFA6E3A1.toInt() }
-        private val disconnectedPaint = Paint().apply { color = 0xFFF38BA8.toInt() }
-        private val textPaint = Paint().apply { color = 0xFF11111B.toInt() }
-        private val typeface = FontMgr.default.matchFamilyStyle("DejaVu Sans", FontStyle.BOLD)
-        private val font = Font(typeface, 22f)
-
-        override fun onRender(canvas: Canvas, width: Int, height: Int, nanoTime: Long) {
-            testCounter += 1.0
-
-            canvas.drawRect(Rect.makeWH(width.toFloat(), height.toFloat()), bgPaint)
-
-            val pillPaint = if (nt.isConnected) connectedPaint else disconnectedPaint
-            val statusText = if (nt.isConnected) "NT4: CONNECTED" else "NT4: DISCONNECTED (127.0.0.1)"
-
-            canvas.drawRRect(RRect.makeXYWH(40f, 40f, 440f, 130f, 12f), pillPaint)
-            canvas.drawString(statusText, 65f, 88f, font, textPaint)
-            canvas.drawString("Battery: ${"%.2f".format(batteryVoltage)} V", 65f, 132f, font, textPaint)
+    fun loadBoard(jsonFile: File) {
+        val config = try {
+            BoardConfig.load(jsonFile)
+        } catch (t: Throwable) {
+            JOptionPane.showMessageDialog(null, "Failed to parse ${jsonFile.name}:\n${t.message}", "Slate Error", JOptionPane.ERROR_MESSAGE)
+            return
         }
+
+        val srcDir = config.resolveSrcDir(jsonFile)
+        val result = ModuleCompiler.compileAndLoad(srcDir)
+        if (result.errors.isNotEmpty()) {
+            JOptionPane.showMessageDialog(
+                null,
+                "Compilation errors in ${srcDir.path}:\n\n" + result.errors.joinToString("\n"),
+                "Slate Compile Error",
+                JOptionPane.ERROR_MESSAGE
+            )
+            return
+        }
+
+        board.modules.forEach { it.instance.onDispose() }
+
+        board.designWidth = config.width
+        board.designHeight = config.height
+        board.backgroundColor = config.parseBackgroundColor()
+        board.modules = config.instantiateModules(nt, result.classes)
+
+        if (config.team != null) nt.setTeam(config.team) else nt.setServer(config.ip)
+        frame?.title = config.title
+        activeJsonFile = jsonFile
     }
 
-    JFrame("Slate").apply {
+    loadBoard(activeJsonFile!!)
+
+    val skiaLayer = SkiaLayer().apply {
+        renderDelegate = object : SkikoRenderDelegate {
+            override fun onRender(canvas: Canvas, width: Int, height: Int, nanoTime: Long) {
+                board.render(canvas, width, height)
+            }
+        }
+        addMouseMotionListener(object : MouseMotionAdapter() {
+            override fun mouseMoved(e: MouseEvent) {
+                board.globalMouseX = e.x.toFloat()
+                board.globalMouseY = e.y.toFloat()
+            }
+            override fun mouseDragged(e: MouseEvent) {
+                board.globalMouseX = e.x.toFloat()
+                board.globalMouseY = e.y.toFloat()
+            }
+        })
+        addMouseListener(object : MouseAdapter() {
+            override fun mousePressed(e: MouseEvent) { board.isMouseDown = true }
+            override fun mouseReleased(e: MouseEvent) { board.isMouseDown = false }
+            override fun mouseExited(e: MouseEvent) {
+                board.globalMouseX = -1f
+                board.globalMouseY = -1f
+            }
+        })
+    }
+
+    frame = JFrame(BoardConfig.load(activeJsonFile!!).title).apply {
         defaultCloseOperation = JFrame.EXIT_ON_CLOSE
         contentPane.add(skiaLayer)
-        preferredSize = Dimension(800, 600)
+        preferredSize = Dimension(1280, 720)
         pack()
         setLocationRelativeTo(null)
         isVisible = true
     }
 
-    // ~60 FPS repaint loop
-    Timer(16) { skiaLayer.needRedraw() }.start()
+    KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher { e ->
+        if (e.id == KeyEvent.KEY_PRESSED && e.isControlDown) {
+            when (e.keyCode) {
+                KeyEvent.VK_O -> {
+                    promptForBoardJson(activeJsonFile)?.let { loadBoard(it) }
+                    true
+                }
+                KeyEvent.VK_R -> {
+                    activeJsonFile?.let { loadBoard(it) }
+                    true
+                }
+                else -> false
+            }
+        } else {
+            false
+        }
+    }
+
+    Timer(16) { skiaLayer.needRender() }.start()
 }

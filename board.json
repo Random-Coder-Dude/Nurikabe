@@ -1,0 +1,28 @@
+{
+  "title": "Slate — 2026 Board",
+  "ip": "127.0.0.1",
+  "width": 1920,
+  "height": 1080,
+  "background": "#11111B",
+  "srcDir": "./modules",
+  "modules": [
+    {
+      "module": "BatteryCard",
+      "x": 40,
+      "y": 40,
+      "w": 460,
+      "h": 180,
+      "params": {
+        "topic": "/SmartDashboard/BatteryVoltage",
+        "label": "Main Battery"
+      }
+    },
+    {
+      "module": "CrosshairBox",
+      "x": 540,
+      "y": 40,
+      "w": 720,
+      "h": 720
+    }
+  ]
+}
