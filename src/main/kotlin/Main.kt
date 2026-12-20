@@ -6,32 +6,45 @@ import slate.loader.ModuleCompiler
 import slate.nt.NtClient
 import slate.render.BoardRenderer
 import java.awt.Dimension
+import java.awt.FileDialog
+import java.awt.Frame
 import java.awt.KeyboardFocusManager
 import java.awt.event.*
 import java.io.File
 import java.util.prefs.Preferences
 import javax.swing.*
-import javax.swing.filechooser.FileNameExtensionFilter
 
 private val prefs: Preferences = Preferences.userRoot().node("slate/dashboard")
 private const val PREF_LAST_JSON = "last_board_json"
 
-private fun promptForBoardJson(currentFile: File?): File? {
-    val chooser = JFileChooser(currentFile?.parentFile ?: File(System.getProperty("user.dir"))).apply {
-        dialogTitle = "Select Slate board.json"
-        fileFilter = FileNameExtensionFilter("Slate Board JSON (*.json)", "json")
-    }
-    return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-        chooser.selectedFile.also { prefs.put(PREF_LAST_JSON, it.absolutePath) }
-    } else {
+private fun promptForBoardJson(owner: Frame?, currentFile: File?): File? {
+    val startDir = currentFile?.parentFile?.takeIf { it.exists() }
+        ?: File(System.getProperty("user.home")).takeIf { it.exists() }
+        ?: File(System.getProperty("user.dir")).takeIf { it.exists() }
+
+    return try {
+        val dialog = FileDialog(owner, "Select Slate board.json", FileDialog.LOAD).apply {
+            directory = startDir?.absolutePath
+            file = "*.json"
+            isVisible = true
+        }
+        val selected = dialog.file ?: return null
+        File(dialog.directory, selected).also {
+            prefs.put(PREF_LAST_JSON, it.absolutePath)
+        }
+    } catch (t: Throwable) {
+        t.printStackTrace()
         null
     }
 }
 
-fun main() = SwingUtilities.invokeLater {
-    val savedPath = prefs.get(PREF_LAST_JSON, null)
-    var activeJsonFile: File? = savedPath?.let(::File)?.takeIf { it.exists() }
-        ?: promptForBoardJson(null)
+fun main(args: Array<String>) = SwingUtilities.invokeLater {
+    val cliFile = args.firstOrNull()?.let(::File)?.takeIf { it.exists() }
+    val savedFile = prefs.get(PREF_LAST_JSON, null)?.let(::File)?.takeIf { it.exists() }
+
+    var activeJsonFile: File? = cliFile
+        ?: savedFile
+        ?: promptForBoardJson(null, null)
 
     if (activeJsonFile == null) {
         println("No board.json selected. Exiting.")
@@ -46,7 +59,12 @@ fun main() = SwingUtilities.invokeLater {
         val config = try {
             BoardConfig.load(jsonFile)
         } catch (t: Throwable) {
-            JOptionPane.showMessageDialog(null, "Failed to parse ${jsonFile.name}:\n${t.message}", "Slate Error", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(
+                frame,
+                "Failed to parse ${jsonFile.name}:\n${t.message}",
+                "Slate Error",
+                JOptionPane.ERROR_MESSAGE
+            )
             return
         }
 
@@ -54,7 +72,7 @@ fun main() = SwingUtilities.invokeLater {
         val result = ModuleCompiler.compileAndLoad(srcDir)
         if (result.errors.isNotEmpty()) {
             JOptionPane.showMessageDialog(
-                null,
+                frame,
                 "Compilation errors in ${srcDir.path}:\n\n" + result.errors.joinToString("\n"),
                 "Slate Compile Error",
                 JOptionPane.ERROR_MESSAGE
@@ -115,7 +133,7 @@ fun main() = SwingUtilities.invokeLater {
         if (e.id == KeyEvent.KEY_PRESSED && e.isControlDown) {
             when (e.keyCode) {
                 KeyEvent.VK_O -> {
-                    promptForBoardJson(activeJsonFile)?.let { loadBoard(it) }
+                    promptForBoardJson(frame, activeJsonFile)?.let { loadBoard(it) }
                     true
                 }
                 KeyEvent.VK_R -> {
