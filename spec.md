@@ -1,6 +1,6 @@
 # Slate Module Development Specification
 
-You are writing a custom dashboard module for **Slate**, a Kotlin + Skiko (Skia) + WPILib NetworkTables 4 (NT4) FRC dashboard.
+You are writing a custom dashboard module (and/or `board.json` layout) for **Slate**, a Kotlin + Skiko (Skia) + WPILib NetworkTables 4 (NT4) FRC dashboard.
 
 ## 1. File & Class Rules
 * Write a single, self-contained `.kt` file (any package name is allowed, or no package).
@@ -34,17 +34,33 @@ Passed into `render(view)` on every frame (~60 FPS).
 * `view.isMouseDown: Boolean` — `true` when the mouse button is held down while hovering this module.
 
 ### `slate.api.ModuleContext` & `slate.nt.NtClient`
-* `ctx.nt: NtClient` — Connected NT4 client. Use property delegates as class fields (never inside `render()`):
-  * `var v by ctx.nt.double("/Path/Topic", default = 0.0)`
-  * `var flag by ctx.nt.boolean("/Path/Topic", default = false)`
-  * `var text by ctx.nt.string("/Path/Topic", default = "")`
-  * `var arr by ctx.nt.doubleArray("/Path/Topic", default = DoubleArray(0))`
-  * `ctx.nt.isConnected: Boolean` — Current NT4 connection state.
-* Typed JSON `params` helpers (for values configured in `board.json`):
-  * `ctx.stringParam("key", "default")`
-  * `ctx.intParam("key", 0)`
-  * `ctx.doubleParam("key", 0.0)`
-  * `ctx.boolParam("key", false)`
+`ctx.nt` supports **two-way read & write** via Kotlin property delegates (`val` for read-only, `var` for read/write). Always declare delegates as class properties, never inside `render()`.
+
+**Scalar NT4 Delegates:**
+* `var b by ctx.nt.boolean("/Path/Topic", default = false)` (`Boolean`)
+* `var l by ctx.nt.long("/Path/Topic", default = 0L)` (`Long` — NT4 64-bit integer)
+* `var i by ctx.nt.int("/Path/Topic", default = 0)` (`Int` — convenience wrapper over NT4 integer)
+* `var f by ctx.nt.float("/Path/Topic", default = 0f)` (`Float`)
+* `var d by ctx.nt.double("/Path/Topic", default = 0.0)` (`Double`)
+* `var s by ctx.nt.string("/Path/Topic", default = "")` (`String`)
+* `var raw by ctx.nt.raw("/Path/Topic", typeString = "raw", default = ByteArray(0))` (`ByteArray` — for WPILib `Struct` / `Protobuf` data)
+
+**Array NT4 Delegates:**
+* `var ba by ctx.nt.booleanArray("/Path/Topic", default = BooleanArray(0))` (`BooleanArray`)
+* `var la by ctx.nt.longArray("/Path/Topic", default = LongArray(0))` (`LongArray`)
+* `var fa by ctx.nt.floatArray("/Path/Topic", default = FloatArray(0))` (`FloatArray`)
+* `var da by ctx.nt.doubleArray("/Path/Topic", default = DoubleArray(0))` (`DoubleArray`)
+* `var sa by ctx.nt.stringArray("/Path/Topic", default = emptyArray())` (`Array<String>`)
+
+**Connection & Sync Helpers:**
+* `ctx.nt.isConnected: Boolean` — Current NT4 connection state.
+* `ctx.nt.flush()` — Immediately pushes queued outgoing writes instead of waiting for the periodic flush.
+
+**Typed JSON `params` Helpers (from `board.json`):**
+* `ctx.stringParam("key", "default")`
+* `ctx.intParam("key", 0)`
+* `ctx.doubleParam("key", 0.0)`
+* `ctx.boolParam("key", false)`
 
 ### `slate.api.SlateFonts`
 Bundled cross-platform fonts (works identically on Linux and Windows):
@@ -108,19 +124,30 @@ class ExampleGauge(ctx: ModuleContext) : DashboardModule {
 
 ---
 
-## 5. `board.json` Placement Format
-When suggesting how to place a generated module, provide a JSON snippet using `1920x1080` coordinates where `"module"` matches the exact Kotlin class name:
+## 5. `board.json` Layout Schema
+`board.json` defines the window title, NT4 connection target (`"ip"` or `"team"`), virtual design resolution (`1920x1080`), external Kotlin module folder (`"srcDir"`), and module placements. Each `"module"` field must match the **exact Kotlin class name**:
 
 ```json
 {
-  "module": "ExampleGauge",
-  "x": 40,
-  "y": 40,
-  "w": 360,
-  "h": 160,
-  "params": {
-    "title": "Main Battery",
-    "topic": "/SmartDashboard/BatteryVoltage"
-  }
+  "title": "Slate — 2026 Board",
+  "ip": "127.0.0.1",
+  "width": 1920,
+  "height": 1080,
+  "background": "#11111B",
+  "srcDir": "./modules",
+  "modules": [
+    {
+      "module": "ExampleGauge",
+      "x": 40,
+      "y": 40,
+      "w": 360,
+      "h": 160,
+      "params": {
+        "title": "Main Battery",
+        "topic": "/SmartDashboard/BatteryVoltage"
+      }
+    }
+  ]
 }
 ```
+*(Optional: replace `"ip": "127.0.0.1"` with `"team": 1234` to connect to a roboRIO by team number.)*
