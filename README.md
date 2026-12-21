@@ -1,16 +1,16 @@
-# Slate
+# Nurikabe
 
 A lightweight, code-driven FRC dashboard runtime built on **Kotlin**, **Skiko** (GPU-accelerated Skia 2D graphics), and **WPILib NetworkTables 4 (NT4)**.
 
-Instead of dragging rigid widgets onto a snap grid, **Slate** acts as a blank canvas host: you write self-contained Kotlin modules with direct pixel-level Skia control, lay them out in `1920×1080` coordinates inside a `board.json` file, and hot-reload on the fly.
+Named after the wall spirit (*Nurikabe*) of Japanese folklore, **Nurikabe** acts as a structured, modular canvas host instead of a rigid drag-and-drop grid: you write self-contained Kotlin modules with direct pixel-level Skia control, lay them out in `1920×1080` coordinates inside a `board.json` file, and hot-reload on the fly.
 
 ---
 
 ## Features
 
 * **Raw Sub-Canvas Control:** Every module gets an isolated, clipped `org.jetbrains.skia.Canvas` translated to local `(0, 0)` coordinates with automatic scaling from a `1920×1080` virtual layout to any Driver Station window size.
-* **Zero-Boilerplate NT4 Binding:** Built-in `NtClient` property delegates (`by ctx.nt.double(...)`, `boolean`, `string`, `doubleArray`) keep telemetry read/write logic right next to your draw calls.
-* **Runtime Kotlin Compilation:** Point `board.json` at any external `srcDir` folder—Slate compiles `.kt` files recursively at runtime and maps exact class names to board regions.
+* **Zero-Boilerplate NT4 Binding:** Built-in `NtClient` property delegates (`by ctx.nt.double(...)`, `boolean`, `string`, `doubleArray`, etc., across all 11 NT4 data types) keep telemetry read/write logic right next to your draw calls.
+* **Runtime Kotlin Compilation:** Point `board.json` at any external `srcDir` folder—Nurikabe compiles `.kt` files recursively at runtime and maps exact class names to board regions.
 * **AI-Ready Module Spec:** Includes [`spec.md`](spec.md) so you can generate compile-ready dashboard modules with AI in a single prompt.
 * **Fault Isolation:** Runtime exceptions inside one module render a localized error card inside that module's bounds without crashing the rest of the match dashboard.
 * **Cross-Platform Builds:** Develop locally on Linux (including NixOS via `shell.nix`) or download standalone Windows `.exe` builds (standard and console-debug) automatically packaged via GitHub Actions.
@@ -32,7 +32,7 @@ my-frc-board/
 **`board.json`**
 ```json
 {
-  "title": "Slate — 2026 Comp Dashboard",
+  "title": "Nurikabe — 2026 Comp Dashboard",
   "ip": "127.0.0.1",
   "width": 1920,
   "height": 1080,
@@ -85,12 +85,12 @@ class BatteryCard(ctx: ModuleContext) : DashboardModule {
 }
 ```
 
-### 3. Run Slate
+### 3. Run Nurikabe
 
 #### Windows (Standalone `.exe`)
-1. Download **`Slate-Windows`** (or **`Slate-Windows-Debug`** for console logs) from the latest GitHub Actions workflow run.
-2. Unzip the folder and double-click **`Slate.exe`**.
-3. Select your `board.json` in the file picker (Slate remembers your choice across launches).
+1. Download **`Nurikabe-Windows`** (or **`Nurikabe-Windows-Debug`** for console logs) from the latest GitHub Actions workflow run.
+2. Unzip the folder and double-click **`Nurikabe.exe`**.
+3. Select your `board.json` in the file picker (Nurikabe remembers your choice across launches).
 
 #### Linux / NixOS (From Source)
 ```bash

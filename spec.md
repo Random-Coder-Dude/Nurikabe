@@ -1,6 +1,6 @@
-# Slate Module Development Specification
+# Nurikabe Module Development Specification
 
-You are writing a custom dashboard module (and/or `board.json` layout) for **Slate**, a Kotlin + Skiko (Skia) + WPILib NetworkTables 4 (NT4) FRC dashboard.
+You are writing a custom dashboard module (and/or `board.json` layout) for **Nurikabe**, a Kotlin + Skiko (Skia) + WPILib NetworkTables 4 (NT4) FRC dashboard.
 
 ## 1. File & Class Rules
 * Write a single, self-contained `.kt` file (any package name is allowed, or no package).
@@ -129,7 +129,7 @@ class ExampleGauge(ctx: ModuleContext) : DashboardModule {
 
 ```json
 {
-  "title": "Slate — 2026 Board",
+  "title": "Nurikabe — 2026 Board",
   "ip": "127.0.0.1",
   "width": 1920,
   "height": 1080,

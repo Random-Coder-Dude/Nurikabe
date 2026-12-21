@@ -4,7 +4,7 @@ plugins {
     application
 }
 
-group = "com.slate"
+group = "com.nurikabe"
 version = "1.0.0"
 
 repositories {

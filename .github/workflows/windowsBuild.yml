@@ -25,14 +25,14 @@ jobs:
       - name: Build Windows distribution
         run: gradle installDist -PtargetOs=windows
 
-      - name: Package Standard and Debug Slate.exe via jpackage
+      - name: Package Standard and Debug Nurikabe.exe via jpackage
         shell: pwsh
         run: |
-          $mainJar = (Get-ChildItem build/install/Slate/lib/Slate-*.jar | Select-Object -First 1).Name
+          $mainJar = (Get-ChildItem build/install/Nurikabe/lib/Nurikabe-*.jar | Select-Object -First 1).Name
           $commonArgs = @(
             "--type", "app-image",
-            "--name", "Slate",
-            "--input", "build/install/Slate/lib",
+            "--name", "Nurikabe",
+            "--input", "build/install/Nurikabe/lib",
             "--main-jar", $mainJar,
             "--main-class", "MainKt",
             "--add-modules", "java.desktop,java.prefs,java.logging,java.xml,java.naming,java.sql,jdk.compiler,jdk.unsupported",
@@ -50,18 +50,18 @@ jobs:
         shell: pwsh
         run: |
           foreach ($variant in @("standard", "debug")) {
-            Copy-Item build/natives/*.dll "build/dist/$variant/Slate/"
-            Copy-Item build/natives/*.dll "build/dist/$variant/Slate/app/"
+            Copy-Item build/natives/*.dll "build/dist/$variant/Nurikabe/"
+            Copy-Item build/natives/*.dll "build/dist/$variant/Nurikabe/app/"
           }
 
-      - name: Upload Standard Slate-Windows artifact
+      - name: Upload Standard Nurikabe-Windows artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Slate-Windows
-          path: build/dist/standard/Slate
+          name: Nurikabe-Windows
+          path: build/dist/standard/Nurikabe
 
-      - name: Upload Debug Slate-Windows-Debug artifact
+      - name: Upload Debug Nurikabe-Windows-Debug artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Slate-Windows-Debug
-          path: build/dist/debug/Slate
+          name: Nurikabe-Windows-Debug
+          path: build/dist/debug/Nurikabe
