@@ -25,30 +25,43 @@ jobs:
       - name: Build Windows distribution
         run: gradle installDist -PtargetOs=windows
 
-      - name: Package standalone Slate.exe via jpackage
+      - name: Package Standard and Debug Slate.exe via jpackage
         shell: pwsh
         run: |
           $mainJar = (Get-ChildItem build/install/Slate/lib/Slate-*.jar | Select-Object -First 1).Name
-          jpackage `
-            --type app-image `
-            --name Slate `
-            --input build/install/Slate/lib `
-            --main-jar $mainJar `
-            --main-class MainKt `
-            --add-modules java.desktop,java.prefs,java.logging,java.xml,java.naming,java.sql,jdk.compiler,jdk.unsupported `
-            --java-options '-Djava.library.path=$APPDIR' `
-            --java-options '-Dskiko.renderApi=OPENGL' `
-            --win-console `
-            --dest build/dist
+          $commonArgs = @(
+            "--type", "app-image",
+            "--name", "Slate",
+            "--input", "build/install/Slate/lib",
+            "--main-jar", $mainJar,
+            "--main-class", "MainKt",
+            "--add-modules", "java.desktop,java.prefs,java.logging,java.xml,java.naming,java.sql,jdk.compiler,jdk.unsupported",
+            "--java-options", '-Djava.library.path=$APPDIR',
+            "--java-options", "-Dskiko.renderApi=OPENGL"
+          )
 
-      - name: Copy WPILib DLLs into Slate root and app folders
+          # 1. Standard build (clean GUI, no console window)
+          & jpackage @commonArgs --dest build/dist/standard
+
+          # 2. Debug build (opens console window for stdout/stderr logs)
+          & jpackage @commonArgs --win-console --dest build/dist/debug
+
+      - name: Copy WPILib DLLs into both builds
         shell: pwsh
         run: |
-          Copy-Item build/natives/*.dll build/dist/Slate/
-          Copy-Item build/natives/*.dll build/dist/Slate/app/
+          foreach ($variant in @("standard", "debug")) {
+            Copy-Item build/natives/*.dll "build/dist/$variant/Slate/"
+            Copy-Item build/natives/*.dll "build/dist/$variant/Slate/app/"
+          }
 
-      - name: Upload Slate-Windows artifact
+      - name: Upload Standard Slate-Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: Slate-Windows
-          path: build/dist/Slate
+          path: build/dist/standard/Slate
+
+      - name: Upload Debug Slate-Windows-Debug artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Slate-Windows-Debug
+          path: build/dist/debug/Slate
