@@ -3,10 +3,11 @@
 build/
 !gradle/wrapper/gradle-wrapper.jar
 
-# Python virtual environment (mock_robot.py)
+# Python virtual environment & WPILib runtime files
 .venv/
 __pycache__/
 *.py[cod]
+networktables.json*
 
 # Local user boards & test files
 user-board/
@@ -14,7 +15,8 @@ modules/
 *.json
 !sample-board.json
 
-# OS & IDE files
+# Editor & OS files
+nvim.log
 .idea/
 *.iml
 .vscode/
